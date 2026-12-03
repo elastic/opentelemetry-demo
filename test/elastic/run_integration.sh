@@ -37,11 +37,12 @@ diagnostics() {
     fi
     kubectl get pods -A -o wide || true
     kubectl get events -A --sort-by=.lastTimestamp | tail -100 || true
-    kubectl describe pods -l app.kubernetes.io/part-of=opentelemetry-demo || true
+    kubectl describe pods -l app.kubernetes.io/instance=my-otel-demo || true
     kubectl logs deployment/frontend-proxy --tail=80 || true
     kubectl logs deployment/frontend --tail=80 || true
     kubectl logs deployment/load-generator --tail=80 || true
     kubectl logs deployment/checkout --tail=80 || true
+    kubectl logs deployment/cart --tail=80 || true
     kubectl logs deployment/product-catalog --tail=80 || true
     kubectl logs deployment/shipping --tail=80 || true
     kubectl logs -n opentelemetry-operator-system \
