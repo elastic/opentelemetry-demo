@@ -5,6 +5,13 @@ demo. They build images from your current checkout and verify that Docker and
 Kubernetes deployments send recent traces to a local Elasticsearch instance.
 No Elastic Cloud credentials are needed.
 
+The tests temporarily pin the start-local installer to the
+[collector configuration fix](https://github.com/elastic/start-local/commit/1c0992fbdb675fbb3c23f575f2d73f3a6c5e96c4)
+for [elastic/start-local#112](https://github.com/elastic/start-local/issues/112).
+The Elastic Stack version remains unpinned: the installer selects the latest
+stable version. Replace the installer commit pin with a fixed release once one
+is published.
+
 ## Prerequisites
 
 - Docker with Docker Compose, `curl`, and Python 3. Docker must have enough

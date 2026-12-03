@@ -23,7 +23,10 @@ function get_http_response_code() {
 }
 
 function start_local_elastic_stack() {
-  curl -fsSL https://elastic.co/start-local | sh -s -- --esonly --edot >/dev/null
+  # Pin the installer until a release includes https://github.com/elastic/start-local/issues/112.
+  curl -fsSL \
+    https://raw.githubusercontent.com/elastic/start-local/1c0992fbdb675fbb3c23f575f2d73f3a6c5e96c4/start-local.sh \
+    | sh -s -- --esonly --edot >/dev/null
   set -a
   source "${START_LOCAL_ENV_PATH}"
   set +a
