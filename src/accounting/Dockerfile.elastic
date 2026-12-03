@@ -24,7 +24,7 @@ RUN dotnet publish "./Accounting.csproj" -r linux-$TARGETARCH -c $BUILD_CONFIGUR
 
 # -----------------------------------------------------------------------------
 
-FROM docker.elastic.co/observability/elastic-otel-dotnet:1.6.0 AS edot
+FROM docker.elastic.co/observability/elastic-otel-dotnet:1.8.0 AS edot
 
 # -----------------------------------------------------------------------------
 

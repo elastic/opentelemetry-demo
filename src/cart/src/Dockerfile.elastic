@@ -31,7 +31,7 @@ RUN dotnet publish ./src/cart.csproj -r linux-musl-$TARGETARCH --no-restore -o /
 
 # -----------------------------------------------------------------------------
 
-FROM docker.elastic.co/observability/elastic-otel-dotnet:1.6.0 AS edot
+FROM docker.elastic.co/observability/elastic-otel-dotnet:1.8.0 AS edot
 
 # -----------------------------------------------------------------------------
 
