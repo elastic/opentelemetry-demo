@@ -21,6 +21,8 @@ services:
   payment:
     build:
       dockerfile: ./src/payment/Dockerfile.elastic
+    environment:
+      NODE_OPTIONS: --require /otel-auto-instrumentation-nodejs/autoinstrumentation.js
   quote:
     build:
       dockerfile: ./src/quote/Dockerfile.elastic

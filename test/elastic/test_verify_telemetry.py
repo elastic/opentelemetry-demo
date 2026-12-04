@@ -11,6 +11,12 @@ import verify_telemetry as telemetry
 
 
 class VerifyTelemetryTests(unittest.TestCase):
+    def test_request_timeout_identifies_method_and_url(self):
+        with patch.object(telemetry.urllib.request, "urlopen", side_effect=TimeoutError("timed out")):
+            with self.assertRaises(OSError) as raised:
+                telemetry.request_json("http://frontend/api/cart", payload={})
+        self.assertEqual(str(raised.exception), "POST http://frontend/api/cart failed: timed out")
+
     def test_resource_attribute_reads_otel_native_document(self):
         document = {"resource": {"attributes": {"telemetry.distro.name": "elastic"}}}
         self.assertEqual(telemetry.resource_attribute(document, "telemetry.distro.name"), "elastic")
