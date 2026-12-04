@@ -1,0 +1,4 @@
+change_type: bug_fix
+component: accounting
+note: Copy shared protobuf definitions to the expected path in the Elastic Accounting image after upstream project layout changes.
+issues: [258]
