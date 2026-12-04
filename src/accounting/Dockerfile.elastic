@@ -6,7 +6,7 @@ ARG TARGETARCH
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["/src/accounting/", "Accounting/"]
-COPY ["/pb/demo.proto", "Accounting/src/protos/demo.proto"]
+COPY ["/pb/", "/pb/"]
 WORKDIR /src/Accounting
 RUN git apply --check -p3 elastic/edot.patch && git apply -p3 elastic/edot.patch
 WORKDIR /src
