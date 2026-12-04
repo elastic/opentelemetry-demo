@@ -10,12 +10,14 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 
 PATCHES = ("src/cart/elastic/zero-code.patch", "src/accounting/elastic/edot.patch")
 REPAIR_MARKER = "Upstream-Patch-Repair:"
 WORKFLOW = "repair-upstream-dotnet-patches.yml"
+SYNC_BOT = "elastic-vault-github-plugin-prod[bot]"
+SYNC_BOT_ID = 150874479
 MAX_PATCH_BYTES = 256 * 1024
 
 
@@ -58,6 +60,16 @@ def eligible_pr(run, pr, repo):
     )
 
 
+def authorized_actor(run, repo):
+    actor = run.get("actor") or {}
+    if actor.get("type") == "Bot":
+        return actor.get("login") == SYNC_BOT and actor.get("id") == SYNC_BOT_ID
+    if actor.get("type") != "User" or not actor.get("login"):
+        return False
+    permission = api(f"repos/{repo}/collaborators/{quote(actor['login'], safe='')}/permission")
+    return permission.get("permission") in {"admin", "maintain", "write"}
+
+
 def inspect(context):
     output(eligible="false")
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
@@ -69,6 +81,9 @@ def inspect(context):
             or run["head_repository"]["full_name"] != repo
             or int(os.environ["GITHUB_RUN_ATTEMPT"]) != 1):
         print("Not an eligible integration failure")
+        return
+    if not authorized_actor(run, repo):
+        print("The integration run actor is not authorized for patch repair")
         return
     query = urlencode({"state": "open", "base": "main", "head": f"{repo.split('/')[0]}:{run['head_branch']}"})
     prs = [pr for pr in pages(f"{root}/pulls?{query}") if eligible_pr(run, pr, repo)]

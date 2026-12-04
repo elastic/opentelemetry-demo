@@ -1,7 +1,13 @@
 ---
 name: Propose .NET patch repair
+if: >-
+  github.event_name == 'workflow_run' &&
+  github.workflow_ref == format('{0}/.github/workflows/repair-upstream-dotnet-patches.yml@refs/heads/main', github.repository) &&
+  github.event.workflow_run.head_repository.full_name == github.repository &&
+  inputs.head_sha == github.event.workflow_run.head_sha
 on:
   status-comment: false
+  roles: all
   workflow_call:
     inputs:
       head_sha:

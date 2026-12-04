@@ -1,0 +1,4 @@
+change_type: bug_fix
+component: ci
+note: Authorize upstream-sync patch repair using the pinned App account identity and controller workflow reference, and report missing agent output before validation.
+issues: [255]
