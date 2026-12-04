@@ -15,7 +15,7 @@
 # limitations under the License.
 
 # https://mcr.microsoft.com/v2/dotnet/sdk/tags/list
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.402@sha256:0d99ebf1ccad15037b5c98c9fe8979d6b8dbac23812feae2277a0b277b5c5ffa AS builder
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:2794448a07118a6eaf00f29ab5d2bf44928517ce5ff86505a63a69230374f599 AS builder
 ARG TARGETARCH
 
 WORKDIR /usr/src/app/
@@ -31,7 +31,7 @@ RUN dotnet publish ./src/cart.csproj -r linux-musl-$TARGETARCH --no-restore -o /
 
 # -----------------------------------------------------------------------------
 
-FROM docker.elastic.co/observability/elastic-otel-dotnet:1.6.0 AS edot
+FROM docker.elastic.co/observability/elastic-otel-dotnet:1.8.0 AS edot
 
 # -----------------------------------------------------------------------------
 
@@ -41,7 +41,7 @@ FROM ghcr.io/grpc-ecosystem/grpc-health-probe:v0.4.59@sha256:3b3276565698344cdd8
 # Framework-dependent (not self-contained/single-file) runtime image, needed so the
 # zero-code profiler's own bundled assemblies (e.g. Google.Protobuf) don't collide
 # with cart's own self-contained copies at assembly-load time.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.12-alpine3.23@sha256:23c1e50c547546cb1192b84369ecfc6fa227cb447b17fee57456bd178962c213
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.0-alpine3.24@sha256:d39b72ad1534fa0faf52b488bffb0762df7ba269d120f0338713d4dda2a41bf5
 
 WORKDIR /usr/src/app/
 COPY --from=builder /cart/ ./

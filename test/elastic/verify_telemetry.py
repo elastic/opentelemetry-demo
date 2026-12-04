@@ -53,6 +53,8 @@ def request_json(url, *, payload=None, api_key=None, timeout=10, parse_json=True
     except urllib.error.HTTPError as error:
         detail = error.read(300).decode(errors="replace").replace("\n", " ")
         raise OSError(f"{url} returned HTTP {error.code}: {detail}") from error
+    except OSError as error:
+        raise OSError(f"{request.get_method()} {url} failed: {error}") from error
     return json.loads(data) if data and parse_json else None
 
 

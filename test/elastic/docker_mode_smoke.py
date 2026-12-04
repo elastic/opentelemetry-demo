@@ -84,6 +84,12 @@ def validate_modes(upstream, elastic):
     for service, dockerfile in elastic_dockerfiles.items():
         if elastic[service]["build"]["dockerfile"] != dockerfile:
             raise AssertionError(f"Elastic mode selects the wrong Dockerfile for {service}")
+    for mode, services, preload in (
+        ("upstream", upstream, "@opentelemetry/auto-instrumentations-node/register"),
+        ("elastic", elastic, "/otel-auto-instrumentation-nodejs/autoinstrumentation.js"),
+    ):
+        if services["payment"]["environment"].get("NODE_OPTIONS") != f"--require {preload}":
+            raise AssertionError(f"{mode} mode selects the wrong Payment instrumentation preload")
     for service, config in elastic.items():
         if service in elastic_dockerfiles or "build" not in config:
             continue
