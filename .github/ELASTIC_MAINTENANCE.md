@@ -104,6 +104,16 @@ Conflict-report branches are excluded. Both patches are checked against the
 source before invoking an agent; if they still apply, the failure needs manual
 investigation.
 
+The controller authorizes integration runs from
+`elastic-vault-github-plugin-prod[bot]` only when GitHub also reports bot account
+ID `150874479` and type `Bot`, or from users with repository write, maintain, or
+admin access. GitHub App actors are not repository collaborators, so the reusable
+agent delegates role authorization to this controller. Its activation condition
+requires the caller's exact `.github/workflows/repair-upstream-dotnet-patches.yml`
+path at `refs/heads/main` in the workflow repository, the same-repository
+`workflow_run` context, and the inspected head SHA. Validation checks that the
+agent uploaded candidate patches before attempting to download them.
+
 The Copilot agent proposes edits to `src/cart/elastic/zero-code.patch` and
 `src/accounting/elastic/edot.patch` as an artifact. Separate jobs check the file
 allowlist, apply both patches, build Cart and Accounting in upstream and Elastic
