@@ -28,6 +28,52 @@ def pull_request():
 
 
 class PatchRepairTests(unittest.TestCase):
+    def test_sync_app_is_authorized_without_collaborator_membership(self):
+        run = {"actor": {"type": "Bot", "login": "elastic-vault-github-plugin-prod[bot]", "id": 150874479}}
+        with patch.object(repair, "api") as api:
+            self.assertTrue(repair.authorized_actor(run, "elastic/demo"))
+        api.assert_not_called()
+
+    def test_sync_app_requires_the_pinned_numeric_account_id(self):
+        for actor_id in (None, str(repair.SYNC_BOT_ID), repair.SYNC_BOT_ID + 1):
+            run = {"actor": {"type": "Bot", "login": repair.SYNC_BOT, "id": actor_id}}
+            with self.subTest(actor_id=actor_id), patch.object(repair, "api") as api:
+                self.assertFalse(repair.authorized_actor(run, "elastic/demo"))
+            api.assert_not_called()
+        run["actor"].pop("id")
+        with patch.object(repair, "api") as api:
+            self.assertFalse(repair.authorized_actor(run, "elastic/demo"))
+        api.assert_not_called()
+
+    def test_unknown_bots_and_missing_actors_are_rejected(self):
+        with patch.object(repair, "api") as api:
+            for actor in (None, {}, {"type": "Bot", "login": "another-app[bot]", "id": repair.SYNC_BOT_ID},
+                          {"type": "User"}, {"login": repair.SYNC_BOT}):
+                with self.subTest(actor=actor):
+                    self.assertFalse(repair.authorized_actor({"actor": actor}, "elastic/demo"))
+        api.assert_not_called()
+
+    def test_humans_require_repository_write_access(self):
+        run = {"actor": {"type": "User", "login": "maintainer"}}
+        for permission in ("admin", "maintain", "write", "triage", "read", "none"):
+            with self.subTest(permission=permission), \
+                    patch.object(repair, "api", return_value={"permission": permission}) as api:
+                self.assertEqual(repair.authorized_actor(run, "elastic/demo"),
+                                 permission in {"admin", "maintain", "write"})
+                api.assert_called_once_with("repos/elastic/demo/collaborators/maintainer/permission")
+
+    def test_user_cannot_claim_the_sync_bot_identity(self):
+        run = {"actor": {"type": "User", "login": repair.SYNC_BOT, "id": repair.SYNC_BOT_ID}}
+        with patch.object(repair, "api", return_value={"permission": "none"}) as api:
+            self.assertFalse(repair.authorized_actor(run, "elastic/demo"))
+        api.assert_called_once()
+
+    def test_actor_permission_lookup_failure_is_not_authorized(self):
+        run = {"actor": {"type": "User", "login": "maintainer"}}
+        with patch.object(repair, "api", side_effect=RuntimeError("GitHub API unavailable")):
+            with self.assertRaises(RuntimeError):
+                repair.authorized_actor(run, "elastic/demo")
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -157,6 +203,7 @@ class PatchRepairTests(unittest.TestCase):
             "conclusion": "failure", "event": "pull_request", "run_attempt": 1,
             "path": ".github/workflows/run-integration-tests-elastic.yml",
             "head_repository": {"full_name": "elastic/demo"},
+            "actor": {"type": "Bot", "login": repair.SYNC_BOT, "id": repair.SYNC_BOT_ID},
         }
         event = self.root / "event.json"
         event.write_text(json.dumps({"workflow_run": {"id": 200}}))
@@ -188,6 +235,7 @@ class PatchRepairTests(unittest.TestCase):
             "conclusion": "failure", "event": "pull_request", "run_attempt": 1,
             "path": ".github/workflows/run-integration-tests-elastic.yml",
             "head_repository": {"full_name": "elastic/demo"},
+            "actor": {"type": "Bot", "login": repair.SYNC_BOT, "id": repair.SYNC_BOT_ID},
         }
         sync = {"path": ".github/workflows/merge-upstream.yaml", "event": "schedule",
                 "run_attempt": 1, "conclusion": "success"}
@@ -196,13 +244,17 @@ class PatchRepairTests(unittest.TestCase):
         outputs = self.root / "outputs"
         env = {"GITHUB_EVENT_PATH": str(event), "GITHUB_REPOSITORY": "elastic/demo", "GITHUB_RUN_ID": "300",
                "GITHUB_RUN_ATTEMPT": "1", "GITHUB_OUTPUT": str(outputs)}
-        for scenario in ("accepted", "wrong_step", "spoofed_sync", "already_repaired", "foreign_run"):
+        for scenario in ("accepted", "wrong_step", "spoofed_sync", "already_repaired", "foreign_run", "foreign_bot", "spoofed_bot_id"):
             with self.subTest(scenario=scenario):
                 outputs.write_text("")
                 source = copy.deepcopy(run)
                 origin = copy.deepcopy(sync)
                 if scenario == "foreign_run":
                     source["head_repository"]["full_name"] = "someone/fork"
+                if scenario == "foreign_bot":
+                    source["actor"]["login"] = "another-app[bot]"
+                if scenario == "spoofed_bot_id":
+                    source["actor"]["id"] = repair.SYNC_BOT_ID + 1
                 if scenario == "spoofed_sync":
                     origin["path"] = ".github/workflows/other.yml"
 
