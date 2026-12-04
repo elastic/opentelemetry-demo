@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      actions: read
+      actions: read  # Inspect candidate artifact metadata for the current run.
       contents: read  # Check out repository sources without write access.
     outputs:
       changed: ${{ steps.apply.outputs.changed }}
@@ -91,7 +91,7 @@ jobs:
       INTEGRATION_TEST_DEMO_VERSION: test
     steps:
       - name: Require proposed patches from the repair agent
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
         with:
           script: |
             const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
