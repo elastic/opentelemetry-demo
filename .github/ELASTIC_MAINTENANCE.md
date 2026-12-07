@@ -133,11 +133,14 @@ Enable this only in the repository that runs the upstream merge workflow:
    repository's agentic workflows. Only this secret is forwarded to the agent;
    its repository token has read access. See
    [Copilot authentication](https://github.github.com/gh-aw/reference/engines/copilot/).
-3. Verify that `token-policy-e96fbab0a32e`, reused from the merge workflow,
-   permits the new controller's `publish` job to mint a repository-scoped App
-   token with contents write and pull requests read access. The policy may
-   already permit it; otherwise its administrator must update it. The App must
-   be installed in this repository. Publishing fails if authorization is absent.
+3. Merge the dedicated
+   [repair token policy](https://github.com/elastic/catalog-info/blob/main/resources/github-token-policies/token-policy-opentelemetry-demo-repair-dotnet-patches.yaml)
+   and allow it to reconcile in Vault before enabling publishing.
+   `token-policy-6531998660fe` authorizes only this controller at
+   `refs/heads/main` to mint an App token scoped to `elastic/opentelemetry-demo`,
+   with contents write and pull requests read access. It does not grant workflow
+   write access or authorize the repair agent. The App must be installed in this
+   repository. Publishing fails if authorization is absent.
 4. Set the repository Actions variable `UPSTREAM_PATCH_REPAIR_ENABLED` to `true`.
    Remove it or set it to `false` to stop new automatic repairs.
 
