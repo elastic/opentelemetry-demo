@@ -1,4 +1,0 @@
-change_type: bug_fix
-component: ci
-note: Use a dedicated, least-privilege Vault token policy for publishing validated .NET patch repairs.
-issues: [255]
