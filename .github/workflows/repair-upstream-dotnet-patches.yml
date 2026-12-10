@@ -168,7 +168,7 @@ jobs:
         id: token
         uses: elastic/oblt-actions/github/create-token@fd3d4bb6f88d0f957f474764b7648cd652a9fcba  # v1.42.1
         with:
-          token-policy: token-policy-e96fbab0a32e
+          token-policy: token-policy-6531998660fe
       - name: Publish patch-only commit if PR head is unchanged
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
