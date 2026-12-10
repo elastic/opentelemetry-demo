@@ -84,12 +84,21 @@ def validate_modes(upstream, elastic):
     for service, dockerfile in elastic_dockerfiles.items():
         if elastic[service]["build"]["dockerfile"] != dockerfile:
             raise AssertionError(f"Elastic mode selects the wrong Dockerfile for {service}")
-    for mode, services, preload in (
-        ("upstream", upstream, "@opentelemetry/auto-instrumentations-node/register"),
-        ("elastic", elastic, "/otel-auto-instrumentation-nodejs/autoinstrumentation.js"),
-    ):
-        if services["payment"]["environment"].get("NODE_OPTIONS") != f"--require {preload}":
-            raise AssertionError(f"{mode} mode selects the wrong Payment instrumentation preload")
+    upstream_payment = upstream["payment"]
+    upstream_command = upstream_payment.get("command")
+    if upstream_command is None:
+        dockerfile = ROOT / upstream_payment["build"]["dockerfile"]
+        cmd = next(
+            line.strip()[4:] for line in reversed(dockerfile.read_text().splitlines())
+            if line.strip().startswith("CMD ")
+        )
+        upstream_command = json.loads(cmd)
+    if upstream_command != ["--require", "@opentelemetry/auto-instrumentations-node/register", "index.js"]:
+        raise AssertionError("Upstream mode selects the wrong Payment instrumentation command")
+    if upstream_payment["environment"].get("NODE_OPTIONS"):
+        raise AssertionError("Upstream mode loads Payment instrumentation into healthcheck processes")
+    if elastic["payment"]["environment"].get("NODE_OPTIONS") != "--require /otel-auto-instrumentation-nodejs/autoinstrumentation.js":
+        raise AssertionError("Elastic mode selects the wrong Payment instrumentation preload")
     for service, config in elastic.items():
         if service in elastic_dockerfiles or "build" not in config:
             continue
