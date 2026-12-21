@@ -25,6 +25,38 @@ against upstream as well as the commits introduced by the sync branch. Treat a
 clean merge as unverified until the rendered Docker modes, builds, and
 telemetry pass the relevant checks in the maintenance guide.
 
+## Diagnose automatic .NET patch repairs
+
+Identify the failed run's PR and exact head SHA before applying a correction.
+New sync PRs do not inherit unmerged fixes from older sync PRs; check whether
+an earlier correction is present in the current branch.
+
+Distinguish patch application, image build, configuration validation, telemetry,
+and publishing failures. A valid patch refresh can expose stale Elastic
+Dockerfile paths or test assumptions. Compare the affected upstream project,
+Dockerfile, and Compose changes before modifying an override or assertion.
+Instrumentation can move between environment variables and startup commands;
+preserve upstream behavior and keep checks that distinguish the two modes.
+
+The agent proposes only the Cart and Accounting patch files. Handle required
+Dockerfile or test corrections separately; do not broaden the agent's file
+allowlist to bypass a validation failure.
+
+Copilot uses `COPILOT_GITHUB_TOKEN`; publishing uses a separate Vault-issued
+GitHub App token for the controller. A successful agent run does not verify
+publishing authorization. For policy details and attempt limits, read
+[Automatic .NET patch repair](../../../.github/ELASTIC_MAINTENANCE.md#automatic-net-patch-repair).
+
+Choose retries according to the failure. Workflow changes require a fresh run
+using the updated default-branch definition. After an external Vault policy
+authorization change, retrying only failed jobs can reuse successful validation
+if the run already references the correct policy, the artifact is available,
+and the PR head is unchanged. Rerunning the entire workflow hits the attempt
+guard. A human correction that creates a new PR head SHA allows a fresh
+automatic attempt; after a published repair, investigate remaining failures
+manually. Retry only within the user's authorization and stop to inspect any
+new failure before retrying again.
+
 Do not post a generated PR description or comment. If posting is requested,
 the exact text must first be supplied by the human or approved verbatim by
 them immediately before posting, as required by `AGENTS.md`.
