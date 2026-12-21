@@ -8,7 +8,7 @@ FROM docker.io/library/composer:2.10.2@sha256:5946476338742b200bb9ff88f8be56275d
 
 WORKDIR /tmp/
 
-COPY ./src/quote/composer.json composer.json
+COPY ./src/quote/composer.json ./src/quote/composer.lock ./
 
 RUN composer install \
     --ignore-platform-reqs \
