@@ -25,6 +25,26 @@ against upstream as well as the commits introduced by the sync branch. Treat a
 clean merge as unverified until the rendered Docker modes, builds, and
 telemetry pass the relevant checks in the maintenance guide.
 
+## Diagnose dependency installation failures
+
+Compare dependency installation stages in `Dockerfile.elastic` with the
+upstream Dockerfile, including copied manifests and lock files, package-manager
+images, and install flags. Upstream changes to shared dependency files do not
+automatically update an Elastic Dockerfile's build inputs. Preserve required
+EDOT installation steps while aligning dependency installation with upstream.
+
+A successful locked install does not establish that dependencies are free of
+known vulnerabilities. Composer can reject an affected version during fresh
+resolution while installing that same version from a lock file successfully.
+For Composer dependency fixes, run `composer audit --locked --no-dev` as well as
+the relevant builds and integration checks. Copying a missing lock file restores
+reproducibility; resolve reported advisories by updating affected dependencies.
+
+Before creating a local dependency fix, check current upstream commits for an
+existing correction. Import the relevant commit or files, inspect additional
+dependency changes in refreshed lock files, and record the source commit for
+traceability. Avoid importing unrelated service changes unintentionally.
+
 ## Diagnose automatic .NET patch repairs
 
 Identify the failed run's PR and exact head SHA before applying a correction.
