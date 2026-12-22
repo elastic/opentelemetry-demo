@@ -93,6 +93,33 @@ ports, or environment variables change. When a test fails, distinguish image
 build failure, deployment failure, and missing telemetry; container health alone
 does not prove that Elastic received data.
 
+## Automated Elastic dependency updates
+
+The fork's root [`renovate.json`](../renovate.json) takes precedence over the
+upstream `.github/renovate.json5`. It enables only Elastic dependency updates;
+application dependencies and non-EDOT base images continue to arrive through
+upstream syncs.
+
+Renovate tracks EDOT Java, .NET, and Node.js images in `Dockerfile.elastic`, the
+EDOT PHP GitHub release used by Quote, and the Elastic Agent and Helm chart
+versions in `demo.sh`. Java updates are grouped across Ad, Fraud Detection, and
+Kafka; .NET updates are grouped across Cart and Accounting. The launcher writes
+its Agent version to `.env.override`; the committed Agent default in that file
+is also tracked and grouped with `demo.sh` so direct Compose deployments stay
+aligned. Local credentials and overrides must not be included in commits.
+
+The bot checks for stable releases on Tuesdays between 00:00 and 06:00 UTC,
+with a three-day release age when the registry provides a timestamp. Major
+updates require approval in the Dependency Dashboard. All updates require human
+review; automerge is disabled. Review the normal Elastic Integration Tests
+results before merging an update, including Docker and Kubernetes telemetry.
+
+To activate updates, an organization administrator must enable the Renovate
+GitHub App for `elastic/opentelemetry-demo`. The root configuration explicitly
+enables fork processing. No Copilot or Vault token is used by this setup. Keep
+the App scoped to the intended repository to avoid duplicate updates in
+personal forks.
+
 ## Automatic .NET patch repair
 
 [`Repair upstream .NET patches`](workflows/repair-upstream-dotnet-patches.yml)
