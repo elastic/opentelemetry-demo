@@ -1,0 +1,99 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Elastic fork dependencies only. This root configuration takes precedence over the upstream .github/renovate.json5 configuration.",
+  "extends": ["config:recommended"],
+  "forkProcessing": "enabled",
+  "enabledManagers": ["dockerfile", "custom.regex"],
+  "includePaths": ["src/**/Dockerfile.elastic", "demo.sh", ".env.override"],
+  "branchPrefix": "renovate/elastic-",
+  "labels": ["dependencies"],
+  "semanticCommits": "enabled",
+  "timezone": "Etc/UTC",
+  "schedule": ["* 0-5 * * 2"],
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 0,
+  "automerge": false,
+  "ignoreUnstable": true,
+  "separateMajorMinor": true,
+  "pinDigests": false,
+  "lockFileMaintenance": {"enabled": false},
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Match the shared ELASTIC_STACK_VERSION assignment in demo.sh; this version controls the Docker Agent image and Kubernetes collector values URL.",
+      "managerFilePatterns": ["/^demo\\.sh$/"],
+      "matchStrings": ["ELASTIC_STACK_VERSION=\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "depNameTemplate": "docker.elastic.co/elastic-agent/elastic-agent",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Match only the committed Elastic Agent image assignment in .env.override, keeping it aligned with demo.sh without managing credentials or other local overrides.",
+      "managerFilePatterns": ["/^\\.env\\.override$/"],
+      "matchStrings": ["(?:^|\\n)COLLECTOR_CONTRIB_IMAGE=\"(?<depName>docker\\.elastic\\.co/elastic-agent/elastic-agent):(?<currentValue>\\d+\\.\\d+\\.\\d+)\""],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Match the EDOT PHP APK release version in its Dockerfile ARG; the download URL derives from this value.",
+      "managerFilePatterns": ["/^src/quote/Dockerfile\\.elastic$/"],
+      "matchStrings": ["ARG ELASTIC_OTEL_PHP_VERSION=(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "elastic/elastic-otel-php",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Match annotated Helm chart version assignments in demo.sh. Each annotation names the chart in the OpenTelemetry Helm repository.",
+      "managerFilePatterns": ["/^demo\\.sh$/"],
+      "matchStrings": ["# renovate: datasource=helm depName=(?<depName>[^\\s]+)\\s+[A-Z_]+_VERSION='(?<currentValue>\\d+\\.\\d+\\.\\d+)'"],
+      "datasourceTemplate": "helm",
+      "registryUrlTemplate": "https://open-telemetry.github.io/opentelemetry-helm-charts"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Leave upstream application dependencies and non-EDOT base images to upstream Renovate and the weekly sync.",
+      "matchPackageNames": ["*"],
+      "enabled": false
+    },
+    {
+      "matchPackageNames": ["docker.elastic.co/observability/elastic-otel-javaagent"],
+      "enabled": true,
+      "groupName": "EDOT Java"
+    },
+    {
+      "matchPackageNames": ["docker.elastic.co/observability/elastic-otel-dotnet"],
+      "enabled": true,
+      "groupName": "EDOT .NET"
+    },
+    {
+      "matchPackageNames": ["docker.elastic.co/observability/elastic-otel-node"],
+      "enabled": true,
+      "groupName": "EDOT Node.js"
+    },
+    {
+      "matchPackageNames": ["elastic/elastic-otel-php"],
+      "enabled": true,
+      "groupName": "EDOT PHP"
+    },
+    {
+      "description": "Update both Elastic Agent defaults together, including when their current versions differ.",
+      "matchPackageNames": ["docker.elastic.co/elastic-agent/elastic-agent"],
+      "enabled": true,
+      "groupName": "Elastic Agent",
+      "separateMultipleMajor": false
+    },
+    {
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["opentelemetry-demo", "opentelemetry-kube-stack"],
+      "enabled": true
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
